@@ -1,0 +1,16 @@
+{
+  "name": "founder-to-execution",
+  "version": "1.0.0",
+  "description": "Transforms raw founder ideas into structured execution plans using Claude",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "start": "npx tsx index.ts",
+    "start:json": "npx tsx index.ts --json",
+    "start:file": "npx tsx index.ts --input idea.txt --out ./output"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.55.0",
+    "tsx": "^4.19.0"
+  }
+}

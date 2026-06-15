@@ -5,8 +5,12 @@ import { strategize } from './stages/strategize.js'
 import { architect } from './stages/architect.js'
 import { plan } from './stages/plan.js'
 import { formatArtifacts } from './stages/format.js'
+import { checkGate, GateError } from '../subscription/gate.js'
+import { incrementUsage } from '../subscription/db/client.js'
+import type { PlanLimits } from '../subscription/plans.js'
 
 export interface PipelineOptions {
+  userId?: string                 // if provided, gate checks and usage tracking are active
   onStageStart?: (stage: string, description: string) => void
   onStageComplete?: (stage: string, durationMs: number) => void
   onError?: (stage: string, error: Error) => void
@@ -16,6 +20,14 @@ export async function runFounderToPipeline(
   input: FounderInput,
   options: PipelineOptions = {},
 ): Promise<ExecutionPackage> {
+  const { userId } = options
+
+  // ── Gate checks (skip for anonymous/CLI usage without userId) ─────
+  if (userId) {
+    const transformGate = await checkGate(userId, { type: 'transform' })
+    if (!transformGate.allowed) throw new GateError(transformGate.reason!, transformGate.upgradeRequired)
+  }
+
   const client = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY,
   })
@@ -53,19 +65,37 @@ export async function runFounderToPipeline(
     () => strategize(client, distilled),
   )
 
-  const architecture = await runStage(
-    'architect',
-    'Designing technical architecture...',
-    () => architect(client, distilled, strategy),
-  )
+  // ── Premium-gated stages ──────────────────────────────────────
+  const canArchitect = !userId || (await checkGate(userId, { type: 'stage', stage: 'architect' })).allowed
+  const canPlan = !userId || (await checkGate(userId, { type: 'stage', stage: 'plan' })).allowed
 
-  const executionPlan = await runStage(
-    'plan',
-    'Breaking into sprints and tasks...',
-    () => plan(client, distilled, strategy, architecture),
-  )
+  const architecture = canArchitect
+    ? await runStage(
+        'architect',
+        'Designing technical architecture...',
+        () => architect(client, distilled, strategy),
+      )
+    : null
 
-  const artifacts = formatArtifacts(distilled, strategy, architecture, executionPlan)
+  const executionPlan = canPlan && architecture
+    ? await runStage(
+        'plan',
+        'Breaking into sprints and tasks...',
+        () => plan(client, distilled, strategy, architecture),
+      )
+    : null
+
+  // Track usage after successful run
+  if (userId) {
+    await incrementUsage(userId, 'transform')
+  }
+
+  const artifacts = formatArtifacts(
+    distilled,
+    strategy,
+    architecture ?? undefined,
+    executionPlan ?? undefined,
+  )
 
   return {
     metadata: {

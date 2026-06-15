@@ -10,11 +10,6 @@ export interface PlanLimits {
   pipelineStages: ('distill' | 'strategize' | 'architect' | 'plan')[]
   exports: ('prd' | 'sprint' | 'linear' | 'architecture')[]
   apiAccess: boolean
-  teamSeats: number
-  webhooks: boolean           // Slack/Notion push
-  customSystemPrompts: boolean
-  whiteLabelPRD: boolean
-  priorityProcessing: boolean
 }
 
 export interface Plan {
@@ -46,11 +41,6 @@ export const PLANS: Record<PlanId, Plan> = {
       pipelineStages: ['distill', 'strategize'],
       exports: [],
       apiAccess: false,
-      teamSeats: 1,
-      webhooks: false,
-      customSystemPrompts: false,
-      whiteLabelPRD: false,
-      priorityProcessing: false,
     },
   },
 
@@ -69,18 +59,13 @@ export const PLANS: Record<PlanId, Plan> = {
       pipelineStages: ['distill', 'strategize', 'architect', 'plan'],
       exports: ['prd', 'sprint'],
       apiAccess: false,
-      teamSeats: 1,
-      webhooks: false,
-      customSystemPrompts: false,
-      whiteLabelPRD: false,
-      priorityProcessing: true,
     },
   },
 
   pro: {
     id: 'pro',
     name: 'Pro',
-    tagline: 'Your entire product org in a single command',
+    tagline: 'Unlimited transforms, full output, API access',
     monthlyPrice: 9900,        // $99/month
     annualPrice: 7900,         // $79/month billed annually
     stripePriceIdMonthly: process.env.STRIPE_PRO_MONTHLY_PRICE_ID ?? '',
@@ -92,11 +77,6 @@ export const PLANS: Record<PlanId, Plan> = {
       pipelineStages: ['distill', 'strategize', 'architect', 'plan'],
       exports: ['prd', 'sprint', 'linear', 'architecture'],
       apiAccess: true,
-      teamSeats: 5,
-      webhooks: true,
-      customSystemPrompts: true,
-      whiteLabelPRD: true,
-      priorityProcessing: true,
     },
   },
 }
@@ -115,15 +95,9 @@ export function formatPrice(cents: number): string {
 // Feature gate check — returns true if the plan supports this feature
 export function planSupports(
   planId: PlanId,
-  feature: keyof PlanLimits,
+  feature: keyof Pick<PlanLimits, 'apiAccess'>,
 ): boolean {
-  const limits = PLANS[planId].limits
-  const val = limits[feature]
-  if (typeof val === 'boolean') return val
-  if (Array.isArray(val)) return val.length > 0
-  if (val === null) return true   // null = unlimited
-  if (typeof val === 'number') return val > 0
-  return false
+  return PLANS[planId].limits[feature]
 }
 
 export function planAllowsStage(

@@ -7,23 +7,28 @@ import type {
 } from '../types.js'
 
 export interface FormattedArtifacts {
-  prd: string
-  sprintPlan: string
-  linearTickets: LinearTicket[]
+  // Always produced (Free plan and up)
   readmeSection: string
+  // Premium plan and up (requires architect + plan stages)
+  prd: string | null
+  sprintPlan: string | null
+  // Pro plan only
+  linearTickets: LinearTicket[] | null
+  architectureMd: string | null
 }
 
 export function formatArtifacts(
   distilled: DistilledIdea,
   strategy: ProductStrategy,
-  architecture: TechnicalArchitecture,
-  plan: ExecutionPlan,
+  architecture?: TechnicalArchitecture,
+  plan?: ExecutionPlan,
 ): FormattedArtifacts {
   return {
-    prd: buildPRD(distilled, strategy, architecture),
-    sprintPlan: buildSprintPlan(plan),
-    linearTickets: buildLinearTickets(plan),
     readmeSection: buildReadmeSection(distilled, strategy),
+    prd: architecture ? buildPRD(distilled, strategy, architecture) : null,
+    sprintPlan: plan ? buildSprintPlan(plan) : null,
+    linearTickets: plan ? buildLinearTickets(plan) : null,
+    architectureMd: architecture ? buildArchitectureMd(architecture) : null,
   }
 }
 
@@ -275,4 +280,32 @@ ${distilled.coreProposition}
 ${distilled.problemStatement} ${distilled.proposedSolution}
 
 **Success looks like:** ${strategy.successMetrics[0]?.target ?? 'see PRD'} within ${strategy.successMetrics[0]?.timeframe ?? 'launch window'}.`
+}
+
+function buildArchitectureMd(architecture: TechnicalArchitecture): string {
+  return [
+    '# Architecture',
+    '',
+    architecture.systemOverview,
+    '',
+    '## Component Diagram',
+    '',
+    '```mermaid',
+    architecture.architectureDiagram,
+    '```',
+    '',
+    '## Tech Stack',
+    '',
+    '| Layer | Choice | Rationale |',
+    '|-------|--------|-----------|',
+    ...architecture.techStack.map(t => `| ${t.layer} | ${t.choice} | ${t.rationale} |`),
+    '',
+    '## Security',
+    '',
+    ...architecture.securityConsiderations.map(c => `- ${c}`),
+    '',
+    '## Scalability',
+    '',
+    architecture.scalabilityNotes,
+  ].join('\n')
 }

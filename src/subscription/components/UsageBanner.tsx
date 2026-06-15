@@ -1,8 +1,3 @@
-/**
- * UsageBanner — shows remaining transforms and upgrade nudge.
- * Render at the top of the app for logged-in users on Free/Premium.
- */
-
 import React from 'react'
 import type { PlanId } from '../plans.js'
 import { PLANS } from '../plans.js'
@@ -10,7 +5,7 @@ import { PLANS } from '../plans.js'
 interface UsageBannerProps {
   planId: PlanId
   transformsUsed: number
-  transformsLimit: number | null  // null = unlimited
+  transformsLimit: number | null   // null = unlimited (Pro)
   onUpgrade: () => void
 }
 
@@ -20,15 +15,13 @@ export function UsageBanner({
   transformsLimit,
   onUpgrade,
 }: UsageBannerProps) {
-  // Pro users with unlimited quota — show nothing
   if (transformsLimit === null) return null
 
   const remaining = Math.max(0, transformsLimit - transformsUsed)
-  const pct = Math.min(100, (transformsUsed / transformsLimit) * 100)
   const isExhausted = remaining === 0
   const isLow = remaining <= Math.ceil(transformsLimit * 0.2)
 
-  if (!isLow && !isExhausted) return null   // only show when approaching limit
+  if (!isLow && !isExhausted) return null
 
   return (
     <div
@@ -47,9 +40,7 @@ export function UsageBanner({
               : `${remaining} transform${remaining === 1 ? '' : 's'} remaining this month`}
           </span>
           {isExhausted && (
-            <span className="ml-2 text-red-400">
-              — resets on the 1st
-            </span>
+            <span className="ml-2 text-red-400">— resets on the 1st</span>
           )}
         </div>
       </div>

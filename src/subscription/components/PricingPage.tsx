@@ -1,9 +1,8 @@
 /**
  * Pricing page component — works in Next.js, Vite, or any React app.
- * Styling: Tailwind CSS classes. No external component libraries.
+ * Styling: Tailwind CSS classes.
  *
  * Usage:
- *   import { PricingPage } from '@/subscription/components/PricingPage'
  *   <PricingPage onSelectPlan={(planId, interval) => router.push(`/checkout?plan=${planId}&interval=${interval}`)} />
  */
 
@@ -14,39 +13,43 @@ import type { PlanId } from '../plans.js'
 interface PricingPageProps {
   currentPlan?: PlanId
   onSelectPlan: (planId: PlanId, interval: 'monthly' | 'annual') => void
-  onManagePlan?: () => void   // opens Stripe portal
+  onManagePlan?: () => void
 }
 
+// Only features that actually exist in the pipeline
 interface FeatureRow {
   label: string
   free: string | boolean
   premium: string | boolean
   pro: string | boolean
-  highlight?: boolean
 }
 
 const FEATURE_ROWS: FeatureRow[] = [
-  { label: 'Idea transforms / month', free: '3', premium: '20', pro: 'Unlimited', highlight: true },
+  // Transforms
+  { label: 'Transforms / month', free: '3', premium: '20', pro: 'Unlimited' },
+
+  // Pipeline stages
   { label: 'Idea distillation', free: true, premium: true, pro: true },
   { label: 'Product strategy + user stories', free: true, premium: true, pro: true },
   { label: 'Technical architecture', free: false, premium: true, pro: true },
   { label: 'Sprint plan + task breakdown', free: false, premium: true, pro: true },
+
+  // Exports (all implemented in format.ts)
+  { label: 'README summary', free: true, premium: true, pro: true },
   { label: 'PRD export (.md)', free: false, premium: true, pro: true },
-  { label: 'Sprint plan export', free: false, premium: true, pro: true },
-  { label: 'Linear / Jira ticket import', free: false, premium: false, pro: true },
-  { label: 'Architecture diagram export', free: false, premium: false, pro: true },
+  { label: 'Sprint plan export (.md)', free: false, premium: true, pro: true },
+  { label: 'Linear / Jira tickets (.json)', free: false, premium: false, pro: true },
+  { label: 'Architecture diagram (Mermaid)', free: false, premium: false, pro: true },
+
+  // API
   { label: 'REST API access', free: false, premium: false, pro: true },
-  { label: 'Slack / Notion webhooks', free: false, premium: false, pro: true },
-  { label: 'Custom system prompts per stage', free: false, premium: false, pro: true },
-  { label: 'White-label PRDs', free: false, premium: false, pro: true },
-  { label: 'Team seats', free: '1', premium: '1', pro: 'Up to 5' },
-  { label: 'Priority processing', free: false, premium: true, pro: true },
-  { label: 'Support', free: 'Community', premium: 'Email', pro: 'Priority + SLA' },
+
+  // Support
+  { label: 'Support', free: 'Community', premium: 'Email', pro: 'Priority' },
 ]
 
 export function PricingPage({ currentPlan, onSelectPlan, onManagePlan }: PricingPageProps) {
   const [interval, setInterval] = useState<'monthly' | 'annual'>('monthly')
-  const annualDiscount = 35  // percent saved vs monthly
 
   return (
     <div className="min-h-screen bg-gray-950 text-white">
@@ -84,7 +87,7 @@ export function PricingPage({ currentPlan, onSelectPlan, onManagePlan }: Pricing
           >
             Annual
             <span className="rounded-full bg-green-500 px-2 py-0.5 text-xs font-bold text-white">
-              Save {annualDiscount}%
+              Save 35%
             </span>
           </button>
         </div>
@@ -105,7 +108,6 @@ export function PricingPage({ currentPlan, onSelectPlan, onManagePlan }: Pricing
           ))}
         </div>
 
-        {/* Trial callout */}
         <p className="mt-6 text-center text-sm text-gray-500">
           All paid plans include a <strong className="text-gray-300">14-day free trial</strong>.
           No credit card required to start. Cancel anytime.
@@ -139,23 +141,13 @@ export function PricingPage({ currentPlan, onSelectPlan, onManagePlan }: Pricing
                 <tr
                   key={row.label}
                   className={`border-b border-gray-800/60 ${
-                    row.highlight
-                      ? 'bg-indigo-950/20'
-                      : i % 2 === 0
-                        ? 'bg-transparent'
-                        : 'bg-gray-900/20'
+                    i % 2 === 0 ? 'bg-transparent' : 'bg-gray-900/20'
                   }`}
                 >
                   <td className="py-3.5 pl-6 pr-4 text-gray-300">{row.label}</td>
-                  <td className="py-3.5 px-4 text-center">
-                    <FeatureCell value={row.free} />
-                  </td>
-                  <td className="py-3.5 px-4 text-center">
-                    <FeatureCell value={row.premium} />
-                  </td>
-                  <td className="py-3.5 px-4 text-center">
-                    <FeatureCell value={row.pro} />
-                  </td>
+                  <td className="py-3.5 px-4 text-center"><FeatureCell value={row.free} /></td>
+                  <td className="py-3.5 px-4 text-center"><FeatureCell value={row.premium} /></td>
+                  <td className="py-3.5 px-4 text-center"><FeatureCell value={row.pro} /></td>
                 </tr>
               ))}
             </tbody>
@@ -163,7 +155,6 @@ export function PricingPage({ currentPlan, onSelectPlan, onManagePlan }: Pricing
         </div>
       </div>
 
-      {/* FAQ */}
       <FAQ />
     </div>
   )
@@ -184,7 +175,7 @@ function PlanCard({
 }) {
   const plan = PLANS[planId]
   const price = interval === 'annual' ? plan.annualPrice : plan.monthlyPrice
-  const monthlyEquiv = interval === 'annual' && price > 0
+  const annualNote = interval === 'annual' && price > 0
     ? `$${(price / 100).toFixed(0)}/mo — billed annually`
     : null
 
@@ -212,17 +203,14 @@ function PlanCard({
       </div>
 
       <div className="mb-6">
-        <span className="text-4xl font-extrabold tracking-tight">
-          {formatPrice(price)}
-        </span>
-        {monthlyEquiv && (
+        <span className="text-4xl font-extrabold tracking-tight">{formatPrice(price)}</span>
+        {annualNote && (
           <p className={`text-xs mt-1 ${plan.highlighted ? 'text-indigo-200' : 'text-gray-500'}`}>
-            {monthlyEquiv}
+            {annualNote}
           </p>
         )}
       </div>
 
-      {/* Quick feature bullets */}
       <ul className="mb-8 space-y-2 flex-1">
         {getPlanBullets(planId).map(bullet => (
           <li key={bullet} className="flex items-start gap-2 text-sm">
@@ -236,7 +224,6 @@ function PlanCard({
         ))}
       </ul>
 
-      {/* CTA */}
       {isCurrent ? (
         <button
           onClick={onManage}
@@ -275,25 +262,26 @@ function FeatureCell({ value }: { value: string | boolean }) {
 function getPlanBullets(planId: PlanId): string[] {
   const bullets: Record<PlanId, string[]> = {
     free: [
-      '3 idea transforms per month',
-      'Core idea distillation',
+      '3 transforms per month',
+      'Idea distillation',
       'Product strategy + user stories',
+      'README summary output',
       'No credit card required',
     ],
     premium: [
       '20 transforms per month',
-      'Full 4-stage pipeline',
-      'PRD + sprint plan exports',
-      'Priority processing',
+      'Technical architecture stage',
+      'Sprint plan + task breakdown',
+      'PRD export (.md)',
+      'Sprint plan export (.md)',
       '14-day free trial',
     ],
     pro: [
       'Unlimited transforms',
-      'Linear / Jira ticket import',
+      'Linear / Jira ticket export (.json)',
+      'Architecture diagram (Mermaid)',
       'REST API access',
-      'Slack + Notion webhooks',
-      '5 team seats included',
-      'White-label PRDs',
+      '14-day free trial',
     ],
   }
   return bullets[planId]
@@ -306,23 +294,27 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What counts as a "transform"?',
-    a: 'One transform = one idea run through the pipeline, from raw input to final output package (PRD, sprint plan, etc.).',
+    a: 'One transform = one idea run through the pipeline, from raw input to your output package (PRD, sprint plan, etc.).',
+  },
+  {
+    q: 'What does the Free plan actually produce?',
+    a: 'Free runs two pipeline stages: idea distillation (core proposition, problem, target user) and product strategy (user stories, success metrics, risks). You get a README summary. Upgrading to Premium adds the technical architecture and sprint plan stages, plus full exports.',
+  },
+  {
+    q: 'What is the Linear / Jira export?',
+    a: 'Pro plan generates a structured JSON file (linear-tickets.json) with Epics → Stories → Tasks including priorities, estimates, and parent IDs. Import it directly into Linear or Jira using their bulk-import tools.',
+  },
+  {
+    q: 'What does the Mermaid architecture diagram include?',
+    a: 'It shows system components, their relationships, and data flows as a Mermaid graph diagram — paste it directly into GitHub, Notion, or any Markdown renderer.',
   },
   {
     q: 'Can I cancel anytime?',
-    a: "Yes. Cancel from the billing portal and you'll retain access until the end of your billing period. No fees, no questions.",
+    a: "Yes. Cancel from the billing portal and you keep access until the end of your billing period. No fees.",
   },
   {
-    q: 'Do unused transforms roll over?',
-    a: "No — transforms reset at the start of each billing period. If you're hitting the limit regularly, upgrading to Pro removes it entirely.",
-  },
-  {
-    q: 'What does "API access" mean?',
-    a: 'Pro users get a REST API key to run the pipeline programmatically — integrate it into your CI, Slack bot, or internal tools.',
-  },
-  {
-    q: 'How does the team seat work?',
-    a: "Pro plans include 5 seats. Invite team members by email — they each get their own login and share the same unlimited quota.",
+    q: 'What is REST API access?',
+    a: 'Pro plan lets you generate an API key and call the pipeline programmatically (POST /api/transform). Useful for integrating into your own tools, CI pipelines, or Slack bots.',
   },
 ]
 

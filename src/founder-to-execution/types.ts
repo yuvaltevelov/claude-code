@@ -181,13 +181,14 @@ export interface ExecutionPackage {
   }
   distilled: DistilledIdea
   strategy: ProductStrategy
-  architecture: TechnicalArchitecture
-  plan: ExecutionPlan
+  architecture: TechnicalArchitecture | null   // null on Free plan
+  plan: ExecutionPlan | null                   // null on Free plan
   artifacts: {
-    prd: string                   // formatted Product Requirements Doc
-    sprintPlan: string            // sprint-by-sprint markdown
-    linearTickets: LinearTicket[] // ready to import into Linear/Jira
-    readmeSection: string         // one-paragraph summary for a README
+    readmeSection: string                      // always produced (Free+)
+    prd: string | null                         // Premium+
+    sprintPlan: string | null                  // Premium+
+    linearTickets: LinearTicket[] | null       // Pro only
+    architectureMd: string | null              // Pro only
   }
 }
 

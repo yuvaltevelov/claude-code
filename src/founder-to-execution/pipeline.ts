@@ -7,7 +7,6 @@ import { plan } from './stages/plan.js'
 import { formatArtifacts } from './stages/format.js'
 import { checkGate, GateError } from '../subscription/gate.js'
 import { incrementUsage } from '../subscription/db/client.js'
-import type { PlanLimits } from '../subscription/plans.js'
 
 export interface PipelineOptions {
   userId?: string                 // if provided, gate checks and usage tracking are active

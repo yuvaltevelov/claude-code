@@ -106,10 +106,14 @@ async function main() {
   log(`Target User: ${result.distilled.targetUser}`)
   log(`Key Insight: ${result.distilled.keyInsight}`)
   log(`MVP: ${result.strategy.mvpDefinition}`)
-  log(`Estimate: ${result.plan.totalEstimate}`)
-  log(`Sprints: ${result.plan.sprints.length}`)
-  log(`Total Tasks: ${result.plan.sprints.reduce((n, s) => n + s.tasks.length, 0)}`)
-  log(`Linear Tickets: ${result.artifacts.linearTickets.length}`)
+  if (result.plan) {
+    log(`Estimate: ${result.plan.totalEstimate}`)
+    log(`Sprints: ${result.plan.sprints.length}`)
+    log(`Total Tasks: ${result.plan.sprints.reduce((n, s) => n + s.tasks.length, 0)}`)
+  }
+  if (result.artifacts.linearTickets) {
+    log(`Linear Tickets: ${result.artifacts.linearTickets.length}`)
+  }
   log(`Processing Time: ${(result.metadata.processingTimeMs / 1000).toFixed(1)}s`)
 
   // Write output files
@@ -120,35 +124,26 @@ async function main() {
     log(`\n✓ Full JSON → ${outputDir}/execution-package.json`)
   }
 
-  writeFileSync(join(outputDir, 'PRD.md'), result.artifacts.prd)
-  writeFileSync(join(outputDir, 'SPRINT-PLAN.md'), result.artifacts.sprintPlan)
-  writeFileSync(
-    join(outputDir, 'linear-tickets.json'),
-    JSON.stringify(result.artifacts.linearTickets, null, 2),
-  )
-  writeFileSync(
-    join(outputDir, 'architecture.md'),
-    [
-      `# Architecture`,
-      ``,
-      result.architecture.systemOverview,
-      ``,
-      `## Diagram`,
-      ``,
-      '```mermaid',
-      result.architecture.architectureDiagram,
-      '```',
-      ``,
-      `## Security`,
-      result.architecture.securityConsiderations.map(c => `- ${c}`).join('\n'),
-    ].join('\n'),
-  )
+  writeFileSync(join(outputDir, 'README-section.md'), result.artifacts.readmeSection)
 
+  if (result.artifacts.prd) writeFileSync(join(outputDir, 'PRD.md'), result.artifacts.prd)
+  if (result.artifacts.sprintPlan) writeFileSync(join(outputDir, 'SPRINT-PLAN.md'), result.artifacts.sprintPlan)
+  if (result.artifacts.linearTickets) {
+    writeFileSync(
+      join(outputDir, 'linear-tickets.json'),
+      JSON.stringify(result.artifacts.linearTickets, null, 2),
+    )
+  }
+  if (result.artifacts.architectureMd) {
+    writeFileSync(join(outputDir, 'architecture.md'), result.artifacts.architectureMd)
+    log(`  architecture.md`)
+  }
   log(`\n✓ Output files written to: ${outputDir}/`)
-  log(`  PRD.md`)
-  log(`  SPRINT-PLAN.md`)
-  log(`  linear-tickets.json  (${result.artifacts.linearTickets.length} tickets)`)
-  log(`  architecture.md`)
+  log(`  README-section.md`)
+  if (result.artifacts.prd) log(`  PRD.md`)
+  if (result.artifacts.sprintPlan) log(`  SPRINT-PLAN.md`)
+  if (result.artifacts.linearTickets) log(`  linear-tickets.json  (${result.artifacts.linearTickets.length} tickets)`)
+  if (result.artifacts.architectureMd) log(`  architecture.md`)
 }
 
 function log(msg: string) {

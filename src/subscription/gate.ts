@@ -1,6 +1,6 @@
 /**
  * Feature gate — single function that answers "can this user do X?"
- * Call this before every gated operation. Never duplicate plan logic elsewhere.
+ * Only gates features that are actually implemented in the pipeline.
  */
 
 import { PLANS, planAllowsExport, planAllowsStage } from './plans.js'
@@ -8,15 +8,12 @@ import { getSubscription, getUsage, currentBillingPeriod } from './db/client.js'
 import type { GateResult } from './types.js'
 import type { PlanId, PlanLimits } from './plans.js'
 
+// Only real, implemented gatable actions
 export type GateableAction =
   | { type: 'transform' }
   | { type: 'stage'; stage: PlanLimits['pipelineStages'][number] }
   | { type: 'export'; format: PlanLimits['exports'][number] }
   | { type: 'api_access' }
-  | { type: 'webhooks' }
-  | { type: 'custom_prompts' }
-  | { type: 'white_label' }
-  | { type: 'team_seat' }
 
 export async function checkGate(
   userId: string,
@@ -79,57 +76,18 @@ export async function checkGate(
       }
     }
 
-    case 'webhooks': {
-      if (plan.limits.webhooks) return { allowed: true }
-      return {
-        allowed: false,
-        reason: 'Webhook integrations require the Pro plan.',
-        upgradeRequired: 'pro',
-      }
-    }
-
-    case 'custom_prompts': {
-      if (plan.limits.customSystemPrompts) return { allowed: true }
-      return {
-        allowed: false,
-        reason: 'Custom system prompts are available on the Pro plan.',
-        upgradeRequired: 'pro',
-      }
-    }
-
-    case 'white_label': {
-      if (plan.limits.whiteLabelPRD) return { allowed: true }
-      return {
-        allowed: false,
-        reason: 'White-label PRDs require the Pro plan.',
-        upgradeRequired: 'pro',
-      }
-    }
-
-    case 'team_seat': {
-      // Team seats: always allowed on pro, never on free/premium for extra members
-      if (plan.limits.teamSeats > 1) return { allowed: true }
-      return {
-        allowed: false,
-        reason: 'Team seats are available on the Pro plan (up to 5 members).',
-        upgradeRequired: 'pro',
-      }
-    }
-
     default:
       return { allowed: false, reason: 'Unknown action' }
   }
 }
 
-// Convenience: throw if not allowed (for use in server handlers)
 export async function requireGate(userId: string, action: GateableAction): Promise<void> {
   const result = await checkGate(userId, action)
   if (!result.allowed) {
-    const err = new GateError(
+    throw new GateError(
       result.reason ?? 'Feature not available on your current plan',
       result.upgradeRequired,
     )
-    throw err
   }
 }
 

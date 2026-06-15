@@ -4,7 +4,6 @@ export {
   PLAN_ORDER,
   getPlan,
   formatPrice,
-  planSupports,
   planAllowsStage,
   planAllowsExport,
 } from './plans.js'
